@@ -58,7 +58,7 @@ def main():
         # Record assistant's response
         assistant_message = {
             "role": "assistant",
-            "content": message.content,
+            "content": message.content or "",
         }
         # Add tool_calls if present
         if message.tool_calls:
