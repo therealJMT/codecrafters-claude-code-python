@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 
 from openai import OpenAI
@@ -57,6 +58,23 @@ def main():
                             "type": "string",
                             "description": "The content to write to the file",
                         },
+                    },
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command and return the output",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The shell command to execute",
+                        }
                     },
                 },
             },
@@ -133,6 +151,31 @@ def main():
                     with open(file_path, "w") as f:
                         f.write(content)
                     result = f"Successfully wrote to '{file_path}'"
+                except Exception as e:
+                    result = f"Error: {str(e)}"
+
+                # Add tool result to messages
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": result,
+                    }
+                )
+            elif function_name == "Bash":
+                command = arguments["command"]
+                try:
+                    process = subprocess.run(
+                        command, shell=True, capture_output=True, text=True, timeout=30
+                    )
+                    output = process.stdout
+                    if process.stderr:
+                        output += f"\nstderr: {process.stderr}"
+                    if process.returncode != 0:
+                        output += f"\nExit code: {process.returncode}"
+                    result = output
+                except subprocess.TimeoutExpired:
+                    result = "Error: Command timed out after 30 seconds"
                 except Exception as e:
                     result = f"Error: {str(e)}"
 
